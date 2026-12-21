@@ -39,6 +39,8 @@ html, body {
   align-items: center;
   justify-content: center;
   background: rgba(22, 33, 51, 0.92);
+  flex-direction: column;
+  gap: 32px;
 }
 .arm-overlay.hidden { display: none; }
 #armBtn {
@@ -49,4 +51,10 @@ html, body {
   color: #162133;
   border-radius: 10px;
   cursor: pointer;
+}
+.arm-logo {
+  width: min(40vh, 360px);
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(196, 138, 43, 0.45);
 }
