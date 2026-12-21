@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Luminara — iPad Controller</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: #162133;
+      color: #FAF7F2;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    button {
+      width: min(86vw, 420px);
+      padding: 22px;
+      font-size: 20px;
+      font-weight: 600;
+      border-radius: 14px;
+      border: 2px solid #C48A2B;
+      cursor: pointer;
+    }
+    #launchBtn { background: #C48A2B; color: #162133; }
+    #resetBtn { background: transparent; color: #FAF7F2; }
+    .mirror-box {
+      width: min(86vw, 420px);
+      border: 1px solid rgba(196, 138, 43, 0.5);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(250, 247, 242, 0.06);
+    }
+    .mirror-box img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+    }
+    #status { font-size: 16px; opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <h1>Luminara Controller</h1>
+  <button id="launchBtn">Press Launch Button To Reveal on Big Screen</button>
+  <button id="resetBtn">Reset to Cover</button>
+  <div class="mirror-box">
+    <img id="mirrorImg" src="/media/cover.jpg" alt="Mirrored Stage Preview" />
+  </div>
+  <p id="status">Status: idle (cover)</p>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const statusEl = document.getElementById('status');
+    const mirrorImg = document.getElementById('mirrorImg');
+    const stepImages = {
+      cover: '/media/cover.jpg',
+      intro: '/media/intro.jpg',
+      thank_you: '/media/thank_you.jpg',
+    };
+
+    document.getElementById('launchBtn').addEventListener('click', () => {
+      socket.emit('controller:start_sequence');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      socket.emit('controller:reset');
+    });
+
+    socket.on('stage:sync', (state) => {
+      statusEl.textContent = `Status: ${state.status} (${state.step})`;
+      if (stepImages[state.step]) {
+        mirrorImg.src = stepImages[state.step];
+      }
+    });
+  </script>
+</body>
+</html>

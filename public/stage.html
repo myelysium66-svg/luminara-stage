@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminara — Big Screen Stage</title>
+  <link rel="stylesheet" href="/stage.css" />
+</head>
+<body>
+  <div id="armOverlay" class="arm-overlay">
+    <button id="armBtn">Tap Once to Arm Big Screen Audio/Video</button>
+  </div>
+
+  <main class="stage">
+    <div id="layer-cover" class="layer active">
+      <video
+        id="vid-cover"
+        src="/media/cover.mp4"
+        poster="/media/cover.jpg"
+        playsinline
+        preload="auto"
+      ></video>
+    </div>
+
+    <div id="layer-intro" class="layer">
+      <video
+        id="vid-intro"
+        src="/media/intro.mp4"
+        poster="/media/intro.jpg"
+        playsinline
+        preload="auto"
+      ></video>
+    </div>
+
+    <div id="layer-thank_you" class="layer">
+      <img src="/media/thank_you.jpg" alt="Thank You Screen" />
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/stage.js"></script>
+</body>
+</html>

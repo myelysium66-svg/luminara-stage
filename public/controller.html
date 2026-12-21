@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminara — iPad Controller</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px 16px;
+      background: radial-gradient(circle at top, #1f3354 0%, #162133 65%);
+      color: #FAF7F2;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.04em;
+    }
+    .conn-pill {
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(196, 138, 43, 0.45);
+      background: rgba(250, 247, 242, 0.06);
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .launch-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #launchBtn {
+      width: 210px;
+      height: 210px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid #C48A2B;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 0 28px rgba(196, 138, 43, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.25s ease, opacity 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #launchBtn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #launchBtn:hover:not(:disabled) {
+      transform: scale(1.03);
+      box-shadow: 0 0 38px rgba(242, 194, 73, 0.55);
+    }
+    #launchBtn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    #launchBtn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .launch-hint {
+      font-size: 14px;
+      color: rgba(250, 247, 242, 0.78);
+      letter-spacing: 0.03em;
+      user-select: none;
+      min-height: 20px;
+    }
+    #resetBtn {
+      width: min(86vw, 320px);
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1.5px solid rgba(196, 138, 43, 0.75);
+      background: transparent;
+      color: #FAF7F2;
+      cursor: pointer;
+    }
+    .mirror-box {
+      width: min(86vw, 420px);
+      aspect-ratio: 16 / 10;
+      border: 1px solid rgba(196, 138, 43, 0.5);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(250, 247, 242, 0.06);
+      overflow: hidden;
+    }
+    .mirror-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+      transform: translateZ(0);
+    }
+    #status {
+      min-height: 24px;
+      font-size: 15px;
+      opacity: 0.9;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <h1>Luminara Controller</h1>
+  <div id="connState" class="conn-pill">Connecting...</div>
+
+  <div class="launch-wrap">
+    <button id="launchBtn" type="button" aria-label="Launch on Big Screen">
+      <img src="/media/luminara-logo.jpg" alt="Luminara Launch Logo" />
+    </button>
+    <span id="launchHint" class="launch-hint">Press me To Reveal</span>
+  </div>
+
+  <button id="resetBtn" type="button">Reset to Cover</button>
+
+  <div class="mirror-box">
+    <img id="mirrorImg" src="/media/cover.jpg" alt="Mirrored Stage Preview" />
+  </div>
+  <p id="status">Status: idle (cover)</p>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const connEl = document.getElementById('connState');
+    const launchBtn = document.getElementById('launchBtn');
+    const launchHint = document.getElementById('launchHint');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusEl = document.getElementById('status');
+    const mirrorImg = document.getElementById('mirrorImg');
+
+    const stepImages = {
+      cover: '/media/cover.jpg',
+      intro: '/media/intro.jpg',
+      thank_you: '/media/thank_you.jpg',
+    };
+
+    let currentSrc = mirrorImg.getAttribute('src');
+    let fallbackApplied = false;
+
+    function setTextIfChanged(el, nextText) {
+      if (el.textContent !== nextText) {
+        el.textContent = nextText;
+      }
+    }
+
+    socket.on('connect', () => {
+      setTextIfChanged(connEl, 'Connected');
+      launchBtn.disabled = false;
+    });
+
+    socket.on('disconnect', () => {
+      setTextIfChanged(connEl, 'Reconnecting...');
+      launchBtn.disabled = true;
+      setTextIfChanged(statusEl, 'Status: disconnected — reconnecting...');
+    });
+
+    launchBtn.addEventListener('click', () => {
+      launchBtn.disabled = true;
+      setTextIfChanged(launchHint, 'Revealing...');
+      socket.emit('controller:start_sequence');
+    });
+
+    resetBtn.addEventListener('click', () => {
+      socket.emit('controller:reset');
+    });
+
+    mirrorImg.addEventListener('error', () => {
+      if (fallbackApplied) return;
+      fallbackApplied = true;
+      currentSrc = '/media/luminara-logo.jpg';
+      mirrorImg.src = currentSrc;
+    });
+
+    socket.on('stage:sync', (state) => {
+      const isRunning = state.status === 'running' || state.status === 'revealing';
+      launchBtn.disabled = !socket.connected || isRunning;
+      setTextIfChanged(launchHint, isRunning ? 'Revealing...' : 'Press me To Reveal');
+      setTextIfChanged(statusEl, `Status: ${state.status} (${state.step})`);
+
+      const nextSrc = stepImages[state.step];
+      if (nextSrc && nextSrc !== currentSrc) {
+        fallbackApplied = false;
+        currentSrc = nextSrc;
+        mirrorImg.src = nextSrc;
+      }
+    });
+  </script>
+</body>
+</html>
